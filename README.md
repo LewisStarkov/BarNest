@@ -28,39 +28,13 @@ BarNest keeps rarely used menu bar items out of the way and makes them available
 
 ## Installation
 
-Run these three commands in the same Terminal session. Quit BarNest before updating an existing installation.
+Run this command in Terminal:
 
-1. **Download the latest release.**
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/LewisStarkov/BarNest/main/install.sh)
+```
 
-   ```sh
-   BARNEST_TMP="$(mktemp -d)" && \
-     curl -fL https://github.com/LewisStarkov/BarNest/releases/latest/download/BarNest.dmg -o "$BARNEST_TMP/BarNest.dmg" && \
-     curl -fL https://github.com/LewisStarkov/BarNest/releases/latest/download/BarNest.dmg.sha256 -o "$BARNEST_TMP/BarNest.dmg.sha256"
-   ```
-
-2. **Verify and install to Applications.**
-
-   ```sh
-   (
-     set -e
-     cd "$BARNEST_TMP"
-     shasum -a 256 -c BarNest.dmg.sha256
-     mkdir -p mount
-     hdiutil attach -readonly -nobrowse -mountpoint "$PWD/mount" BarNest.dmg
-     trap 'hdiutil detach "$PWD/mount"' EXIT
-     ditto "$PWD/mount/BarNest.app" /Applications/BarNest.app
-   )
-   ```
-
-3. **Remove quarantine and launch.**
-
-   ```sh
-   codesign --verify --strict /Applications/BarNest.app && \
-     xattr -dr com.apple.quarantine /Applications/BarNest.app && \
-     open /Applications/BarNest.app
-   ```
-
-BarNest is ad hoc signed and has not been notarized by Apple. The final command removes quarantine only from the verified BarNest application. Run it for a release you trust.
+The installer downloads the latest release, verifies its checksum and code signature, installs BarNest in `/Applications`, removes its quarantine attribute, and opens Settings. BarNest is ad hoc signed and has not been notarized by Apple. Run the installer if you trust this release.
 
 On first launch, choose **Grant Access**, select the Control Center preferences file, and select the apps to hide in **Settings → Menu Bar**. Use **Copy File Path** and `Shift-Command-G` in the file picker if needed.
 
