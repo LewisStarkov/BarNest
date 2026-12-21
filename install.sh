@@ -76,7 +76,7 @@ cleanup() {
     fi
     if [[ "$status" != 0 && -n "$result_file" ]]; then
         printf '%s\n' "$failure_message" > "$result_file"
-        if [[ "$restart_on_failure" == true && -d "$app_path" ]] && ! pgrep -x BarNest >/dev/null; then
+        if [[ "$restart_on_failure" == true && -d "$app_path" ]] && ! pgrep -ax BarNest >/dev/null; then
             open "$app_path" --args --show-updates
         fi
     fi
@@ -132,7 +132,8 @@ codesign --verify --strict "$install_stage/BarNest.app"
 /usr/sbin/diskutil eject "$mount_dir" >/dev/null
 mounted=false
 
-if pgrep -x BarNest >/dev/null; then
+# The updater runs as a child of BarNest, so include ancestor processes.
+if pgrep -ax BarNest >/dev/null; then
     restart_on_failure=true
     printf 'Closing the running BarNest instance...\n'
     /usr/bin/osascript -l JavaScript <<'JXA' >/dev/null
@@ -143,10 +144,10 @@ for (let index = 0; index < Number(apps.count); index++) {
 }
 JXA
     for ((attempt = 0; attempt < 50; attempt++)); do
-        if ! pgrep -x BarNest >/dev/null; then break; fi
+        if ! pgrep -ax BarNest >/dev/null; then break; fi
         sleep 0.2
     done
-    if pgrep -x BarNest >/dev/null; then
+    if pgrep -ax BarNest >/dev/null; then
         fail "Quit BarNest and run the installer again."
     fi
 fi

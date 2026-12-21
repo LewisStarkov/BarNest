@@ -119,6 +119,9 @@ import SwiftUI
                         self.status = (try? String(contentsOf: self.resultURL, encoding: .utf8))?
                             .trimmingCharacters(in: .whitespacesAndNewlines) ?? "Could not install the update. Try again."
                         try? FileManager.default.removeItem(at: self.resultURL)
+                    } else {
+                        self.availableVersion = nil
+                        self.status = "Update installed. Reopen BarNest to finish."
                     }
                 }
             }

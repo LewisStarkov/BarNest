@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1 — 2026-12-21
+
+- Fix restarting BarNest after an in-app update.
+
 ## 1.2.0 — 2026-12-21
 
 - Automatic daily update checks through GitHub Releases.
