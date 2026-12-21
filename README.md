@@ -7,6 +7,16 @@
 
 BarNest keeps rarely used menu bar items out of the way and makes them available whenever you need them. Select the apps you want to hide, then access them from the three-dot icon in your menu bar.
 
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/menu-bar.png" width="400" alt="Menu Bar settings showing an example selection of apps">
+  <img src="docs/screenshots/general.png" width="400" alt="General behavior and permissions settings">
+</p>
+<p align="center">
+  <img src="docs/screenshots/popover.png" width="300" alt="Popover with six hidden application icons">
+</p>
+
 ## Features
 
 - Hide selected third-party apps and restore them with a click.
