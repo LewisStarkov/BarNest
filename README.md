@@ -2,7 +2,7 @@
   <img src="Resources/AppIcon.png" width="96" height="96" alt="BarNest icon">
   <h1>BarNest</h1>
   <p>A minimal menu bar manager for macOS.</p>
-  <p><a href="https://github.com/LewisStarkov/BarNest/releases/latest"><strong>Download for macOS</strong></a> · macOS 26+ · Apple silicon and Intel</p>
+  <p><a href="https://github.com/LewisStarkov/BarNest/releases/latest/download/BarNest.dmg"><strong>Download for macOS</strong></a> · macOS 26+ · Apple silicon and Intel</p>
 </div>
 
 BarNest keeps rarely used menu bar items out of the way and makes them available whenever you need them. Select the apps you want to hide, then access them from the three-dot icon in your menu bar.
@@ -28,12 +28,41 @@ BarNest keeps rarely used menu bar items out of the way and makes them available
 
 ## Installation
 
-1. Download the `.dmg` file from the [latest release](https://github.com/LewisStarkov/BarNest/releases/latest).
-2. Open the disk image and drag **BarNest** into **Applications**.
-3. Open BarNest, choose **Grant Access**, then select the Control Center preferences file in the file picker. Use **Copy File Path** followed by `Shift-Command-G` in the picker if needed.
-4. Select the applications you want to hide in **Settings → Menu Bar**.
+Run these three commands in the same Terminal session. Quit BarNest before updating an existing installation.
 
-The release is ad hoc signed and has not been notarized by Apple. If macOS blocks it on first launch, only proceed if you trust the download. See Apple's [instructions for opening apps outside the App Store](https://support.apple.com/en-us/102445). You can also build from source below.
+1. **Download the latest release.**
+
+   ```sh
+   BARNEST_TMP="$(mktemp -d)" && \
+     curl -fL https://github.com/LewisStarkov/BarNest/releases/latest/download/BarNest.dmg -o "$BARNEST_TMP/BarNest.dmg" && \
+     curl -fL https://github.com/LewisStarkov/BarNest/releases/latest/download/BarNest.dmg.sha256 -o "$BARNEST_TMP/BarNest.dmg.sha256"
+   ```
+
+2. **Verify and install to Applications.**
+
+   ```sh
+   (
+     set -e
+     cd "$BARNEST_TMP"
+     shasum -a 256 -c BarNest.dmg.sha256
+     mkdir -p mount
+     hdiutil attach -readonly -nobrowse -mountpoint "$PWD/mount" BarNest.dmg
+     trap 'hdiutil detach "$PWD/mount"' EXIT
+     ditto "$PWD/mount/BarNest.app" /Applications/BarNest.app
+   )
+   ```
+
+3. **Remove quarantine and launch.**
+
+   ```sh
+   codesign --verify --strict /Applications/BarNest.app && \
+     xattr -dr com.apple.quarantine /Applications/BarNest.app && \
+     open /Applications/BarNest.app
+   ```
+
+BarNest is ad hoc signed and has not been notarized by Apple. The final command removes quarantine only from the verified BarNest application. Run it for a release you trust.
+
+On first launch, choose **Grant Access**, select the Control Center preferences file, and select the apps to hide in **Settings → Menu Bar**. Use **Copy File Path** and `Shift-Command-G` in the file picker if needed.
 
 ## Usage
 

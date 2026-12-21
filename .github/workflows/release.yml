@@ -31,14 +31,19 @@ jobs:
       - name: Run tests
         run: ./test.sh
       - name: Build DMG
-        run: ./package.sh
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          ./package.sh
+          cp "dist/BarNest-$VERSION.dmg" dist/BarNest.dmg
+          (cd dist && shasum -a 256 BarNest.dmg > BarNest.dmg.sha256)
       - name: Create draft release
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.value }}
         run: |
           tag="$GITHUB_REF_NAME"
-          dmg="dist/BarNest-$VERSION.dmg"
+          dmg="dist/BarNest.dmg"
           checksum="$dmg.sha256"
           if draft=$(gh release view "$tag" --json isDraft --jq '.isDraft' 2>/dev/null); then
             if [[ "$draft" != true ]]; then
