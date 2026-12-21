@@ -3,11 +3,23 @@ set -euo pipefail
 
 release_url="https://github.com/LewisStarkov/BarNest/releases/latest/download"
 app_path="/Applications/BarNest.app"
+update_version=""
+result_file=""
+failure_message="Could not install the update. Try again."
 
 fail() {
+    failure_message="$*"
     printf 'Error: %s\n' "$*" >&2
     exit 1
 }
+
+if [[ $# -ne 0 ]]; then
+    [[ $# -eq 2 && "$1" == "--update" && "$2" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] ||
+        fail "Usage: install.sh [--update VERSION]"
+    update_version="$2"
+    release_url="https://github.com/LewisStarkov/BarNest/releases/download/v$update_version"
+    result_file="$HOME/Library/Application Support/BarNest/update-result.txt"
+fi
 
 [[ "$(uname -s)" == Darwin ]] || fail "BarNest requires macOS."
 macos_version=$(/usr/bin/sw_vers -productVersion)
@@ -19,6 +31,7 @@ install_stage=""
 mounted=false
 installed=false
 use_sudo=false
+restart_on_failure=false
 
 install_as_needed() {
     if [[ "$use_sudo" == true ]]; then
@@ -52,7 +65,7 @@ cleanup() {
     fi
 
     if [[ "$mounted" == true ]]; then
-        if hdiutil detach "$mount_dir" >/dev/null 2>&1; then
+        if /usr/sbin/diskutil eject "$mount_dir" >/dev/null 2>&1; then
             mounted=false
         else
             printf 'Could not detach %s\n' "$mount_dir" >&2
@@ -61,13 +74,24 @@ cleanup() {
     if [[ "$mounted" == false ]]; then
         rm -rf "$work_dir"
     fi
+    if [[ "$status" != 0 && -n "$result_file" ]]; then
+        printf '%s\n' "$failure_message" > "$result_file"
+        if [[ "$restart_on_failure" == true && -d "$app_path" ]] && ! pgrep -x BarNest >/dev/null; then
+            open "$app_path" --args --show-updates
+        fi
+    fi
     exit "$status"
 }
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-printf 'Downloading the latest BarNest release...\n'
+if [[ -n "$update_version" ]]; then
+    [[ -w /Applications ]] || fail "Run the Terminal installer to update BarNest with administrator access."
+    printf 'Downloading BarNest %s...\n' "$update_version"
+else
+    printf 'Downloading the latest BarNest release...\n'
+fi
 curl --fail --location --retry 3 --silent --show-error \
     "$release_url/BarNest.dmg" -o "$work_dir/BarNest.dmg"
 curl --fail --location --retry 3 --silent --show-error \
@@ -76,12 +100,23 @@ curl --fail --location --retry 3 --silent --show-error \
 
 printf 'Preparing the application...\n'
 mkdir "$mount_dir"
-hdiutil attach -readonly -nobrowse -mountpoint "$mount_dir" "$work_dir/BarNest.dmg" >/dev/null
+attach_help=$(/usr/sbin/diskutil image attach --help 2>&1 || true)
+if [[ "$attach_help" == *"--mountOptions"* && "$attach_help" == *"--mountPoint"* ]]; then
+    /usr/sbin/diskutil image attach --readOnly --mountOptions nobrowse --mountPoint "$mount_dir" "$work_dir/BarNest.dmg" >/dev/null
+elif [[ "$attach_help" == *"-readOnly"* && "$attach_help" == *"-mountPoint"* && "$attach_help" == *"-nobrowse"* ]]; then
+    /usr/sbin/diskutil image attach -readOnly -nobrowse -mountPoint "$mount_dir" "$work_dir/BarNest.dmg" >/dev/null
+else
+    hdiutil attach -readonly -nobrowse -mountpoint "$mount_dir" "$work_dir/BarNest.dmg" >/dev/null
+fi
 mounted=true
 source_app="$mount_dir/BarNest.app"
 [[ -d "$source_app" ]] || fail "The disk image does not contain BarNest.app."
 bundle_id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$source_app/Contents/Info.plist")
 [[ "$bundle_id" == local.barnest.app ]] || fail "Unexpected application bundle identifier."
+if [[ -n "$update_version" ]]; then
+    bundle_version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$source_app/Contents/Info.plist")
+    [[ "$bundle_version" == "$update_version" ]] || fail "The downloaded version does not match the selected release."
+fi
 codesign --verify --strict "$source_app"
 
 if [[ ! -w /Applications ]]; then
@@ -94,10 +129,11 @@ fi
 install_stage=$(install_as_needed mktemp -d /Applications/.BarNest-install.XXXXXX)
 install_as_needed ditto "$source_app" "$install_stage/BarNest.app"
 codesign --verify --strict "$install_stage/BarNest.app"
-hdiutil detach "$mount_dir" >/dev/null
+/usr/sbin/diskutil eject "$mount_dir" >/dev/null
 mounted=false
 
 if pgrep -x BarNest >/dev/null; then
+    restart_on_failure=true
     printf 'Closing the running BarNest instance...\n'
     /usr/bin/osascript -l JavaScript <<'JXA' >/dev/null
 ObjC.import('AppKit');
@@ -124,6 +160,11 @@ codesign --verify --strict "$app_path"
 install_as_needed xattr -dr com.apple.quarantine "$app_path"
 
 printf 'Opening BarNest settings...\n'
-open "$app_path" --args --show-settings
+if [[ -n "$result_file" ]]; then
+    printf 'Updated to BarNest %s.\n' "$update_version" > "$result_file"
+    open "$app_path" --args --show-updates
+else
+    open "$app_path" --args --show-settings
+fi
 installed=true
 printf 'BarNest is installed at %s\n' "$app_path"

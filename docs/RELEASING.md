@@ -24,7 +24,7 @@ git push -u origin main
 git push origin v1.1.3
 ```
 
-The Release workflow runs the tests, builds the universal app, generates the DMG and checksum, and uploads `BarNest.dmg` and `BarNest.dmg.sha256` to a draft GitHub Release. These stable asset names keep the latest-release download links working. Review the draft, edit the release notes if needed, and publish it from the Releases page. The download link in the README points to the latest published release.
+The Release workflow runs the tests, builds the universal app, generates the DMG and checksum, and uploads `BarNest.dmg` and `BarNest.dmg.sha256` to a draft GitHub Release. These stable asset names are required by the Terminal installer and in-app updater. Review the draft, edit the release notes if needed, and publish it from the Releases page. The download link in the README points to the latest published release.
 
 A local DMG can also be uploaded to the same draft using the stable names, with the checksum regenerated for `BarNest.dmg`. The workflow refuses to replace assets on a published release.
 

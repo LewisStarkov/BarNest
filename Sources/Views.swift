@@ -3,14 +3,27 @@ import AppKit
 
 struct SettingsView: View {
     enum Pane: String, CaseIterable {
-        case menuBar, general
+        case menuBar, general, updates
 
-        var title: String { self == .menuBar ? "Menu Bar" : "General" }
-        var symbol: String { self == .menuBar ? "menubar.rectangle" : "gearshape" }
+        var title: String {
+            switch self {
+            case .menuBar: return "Menu Bar"
+            case .general: return "General"
+            case .updates: return "Updates"
+            }
+        }
+        var symbol: String {
+            switch self {
+            case .menuBar: return "menubar.rectangle"
+            case .general: return "gearshape"
+            case .updates: return "arrow.clockwise"
+            }
+        }
         var identifier: NSToolbarItem.Identifier { .init(rawValue) }
     }
 
     @ObservedObject var model: AppModel
+    @ObservedObject var updater: AppUpdater
     let pane: Pane
     @State private var search = ""
     @State private var filter = Filter.all
@@ -44,6 +57,8 @@ struct SettingsView: View {
                 if model.hasAccess { applications } else { accessPrompt }
             case .general:
                 preferences
+            case .updates:
+                UpdatesView(updater: updater)
             }
             if let notice = model.notice, model.hasAccess || model.recoveryPending {
                 Divider()
@@ -171,6 +186,50 @@ struct SettingsView: View {
         } else {
             Button("Allow…", action: action)
         }
+    }
+}
+
+private struct UpdatesView: View {
+    @ObservedObject var updater: AppUpdater
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 22) {
+            HStack(spacing: 14) {
+                Image(nsImage: NSApp.applicationIconImage)
+                    .resizable()
+                    .frame(width: 56, height: 56)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("BarNest").font(.title2.weight(.semibold))
+                    Text("Version \(updater.currentVersion)").foregroundStyle(.secondary)
+                }
+                Spacer()
+            }
+            Divider()
+            Toggle("Automatically check for updates", isOn: $updater.automaticallyChecks)
+                .toggleStyle(.checkbox)
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    if updater.isChecking || updater.isInstalling {
+                        ProgressView().controlSize(.small)
+                    }
+                    Text(updater.status)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                HStack(spacing: 8) {
+                    Button("Check for Updates", action: updater.checkNow)
+                        .disabled(updater.isChecking || updater.isInstalling)
+                    if updater.availableVersion != nil {
+                        Button("Install Update", action: updater.install)
+                            .buttonStyle(.borderedProminent)
+                            .disabled(updater.isInstalling || updater.isChecking)
+                    }
+                }
+            }
+            Spacer()
+            Divider()
+            Link("View Release Notes", destination: GitHubRelease.releasesURL)
+        }.padding(24).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
 

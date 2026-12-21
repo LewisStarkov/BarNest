@@ -6,11 +6,14 @@ import SwiftUI
     private let popover = NSPopover()
     private var window: NSWindow?
     private var model: AppModel!
+    private var updater: AppUpdater!
     private var selectedPane: SettingsView.Pane = .menuBar
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
         model = AppModel()
+        updater = AppUpdater()
+        updater.onAutomaticUpdate = { [weak self] version in self?.offerUpdate(version) }
         installMainMenu()
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         statusItem.autosaveName = "BarNest.Main"
@@ -33,10 +36,14 @@ import SwiftUI
         }))
         model.onStateChanged = { [weak self] in self?.updateStatus() }
         updateStatus()
-        if !UserDefaults.standard.bool(forKey: "DidLaunch") || CommandLine.arguments.contains("--show-settings") || model.recoveryPending {
+        if CommandLine.arguments.contains("--show-updates") {
+            selectedPane = .updates
+            showSettings()
+        } else if !UserDefaults.standard.bool(forKey: "DidLaunch") || CommandLine.arguments.contains("--show-settings") || model.recoveryPending {
             UserDefaults.standard.set(true, forKey: "DidLaunch")
             showSettings()
         }
+        updater.start()
     }
 
     private func installMainMenu() {
@@ -48,6 +55,9 @@ import SwiftUI
         let settings = NSMenuItem(title: "Settings…", action: #selector(showSettings), keyEquivalent: ",")
         settings.target = self
         app.addItem(settings)
+        let updates = NSMenuItem(title: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "")
+        updates.target = self
+        app.addItem(updates)
         app.addItem(.separator())
         app.addItem(withTitle: "Hide BarNest", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
         app.addItem(withTitle: "Quit BarNest", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
@@ -104,6 +114,9 @@ import SwiftUI
         let settings = NSMenuItem(title: "Settings…", action: #selector(showSettings), keyEquivalent: ",")
         settings.target = self
         menu.addItem(settings)
+        let updates = NSMenuItem(title: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "")
+        updates.target = self
+        menu.addItem(updates)
         menu.addItem(.separator())
         let quit = NSMenuItem(title: "Quit BarNest", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         quit.target = NSApp
@@ -117,6 +130,24 @@ import SwiftUI
     @objc private func toggleIcons() { model.toggle() }
     @objc private func restoreIcons() { model.restoreAll() }
 
+    @objc private func checkForUpdates() {
+        setPane(.updates)
+        showSettings()
+        updater.checkNow()
+    }
+
+    private func offerUpdate(_ version: ReleaseVersion) {
+        popover.performClose(nil)
+        setPane(.updates)
+        showSettings()
+        let alert = NSAlert()
+        alert.messageText = "BarNest \(version) Is Available"
+        alert.informativeText = "Install the new version now?"
+        alert.addButton(withTitle: "Install Update")
+        alert.addButton(withTitle: "Later")
+        if alert.runModal() == .alertFirstButtonReturn { updater.install() }
+    }
+
     @objc func showSettings() {
         popover.performClose(nil)
         model.refresh()
@@ -124,7 +155,7 @@ import SwiftUI
             let newWindow = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 480, height: 410),
                                      styleMask: [.titled, .closable, .resizable, .miniaturizable], backing: .buffered, defer: false)
             newWindow.title = "BarNest Settings"
-            newWindow.contentViewController = NSHostingController(rootView: SettingsView(model: model, pane: selectedPane))
+            newWindow.contentViewController = NSHostingController(rootView: SettingsView(model: model, updater: updater, pane: selectedPane))
             newWindow.isReleasedWhenClosed = false
             newWindow.minSize = NSSize(width: 460, height: 440)
             newWindow.center()
@@ -171,10 +202,15 @@ import SwiftUI
 
     @objc private func selectPane(_ sender: NSToolbarItem) {
         guard let pane = SettingsView.Pane(rawValue: sender.itemIdentifier.rawValue) else { return }
+        setPane(pane)
+    }
+
+    private func setPane(_ pane: SettingsView.Pane) {
+        guard pane != selectedPane else { return }
         selectedPane = pane
         guard let window else { return }
         let size = window.contentRect(forFrameRect: window.frame).size
-        window.contentViewController = NSHostingController(rootView: SettingsView(model: model, pane: pane))
+        window.contentViewController = NSHostingController(rootView: SettingsView(model: model, updater: updater, pane: pane))
         window.setContentSize(size)
         window.toolbar?.selectedItemIdentifier = pane.identifier
     }

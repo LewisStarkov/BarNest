@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0 — 2026-12-21
+
+- Automatic daily update checks through GitHub Releases.
+- Install updates from the new Updates settings pane or the update notification.
+- Verify the release checksum and bundle version before replacing the app.
+- Use modern `diskutil` commands when mounting and ejecting release disk images.
+
 ## 1.1.3 — 2026-12-21
 
 Initial public release.

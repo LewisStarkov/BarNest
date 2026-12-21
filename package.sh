@@ -11,7 +11,13 @@ trap 'rm -rf "$stage"' EXIT
 
 ditto build/BarNest.app "$stage/BarNest.app"
 ln -s /Applications "$stage/Applications"
-hdiutil create -volname "BarNest $version" -srcfolder "$stage" -fs HFS+ -format UDZO -ov "$PWD/dist/$name"
+create_help=$(/usr/sbin/diskutil image create from --help 2>&1 || true)
+if [[ "$create_help" == *"--volumeName"* && "$create_help" == *"--format"* ]]; then
+    /usr/sbin/diskutil image create from --volumeName "BarNest $version" --format UDZO "$stage" "$stage.dmg"
+    mv -f "$stage.dmg" "$PWD/dist/$name"
+else
+    hdiutil create -volname "BarNest $version" -srcfolder "$stage" -fs HFS+ -format UDZO -ov "$PWD/dist/$name"
+fi
 hdiutil verify "dist/$name"
 
 (cd dist && shasum -a 256 "$name" > "$name.sha256")

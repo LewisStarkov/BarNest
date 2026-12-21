@@ -24,6 +24,7 @@ BarNest keeps rarely used menu bar items out of the way and makes them available
 - Automatically hide items again after a configurable delay.
 - Launch at login and remember your selection.
 - Restore items when quitting, with recovery after an interrupted session.
+- Check GitHub Releases automatically and install updates from within BarNest.
 - Native SwiftUI and AppKit interface with light and dark appearance support.
 
 ## Installation
@@ -42,6 +43,10 @@ On first launch, choose **Grant Access**, select the Control Center preferences 
 
 Click the ellipsis in your menu bar to open BarNest. Click an app to reveal its item temporarily, use **Show All** to expand the menu bar, or open **Settings** using the gear button. Choose a delay in **General** to control when items are hidden again. Set the delay to **Never** for manual control.
 
+### Updates
+
+BarNest checks for new stable releases once a day by default. Open **Settings → Updates** to check manually, install an available update, or turn off automatic checks. The updater verifies the downloaded DMG's checksum and app bundle before replacing BarNest in `/Applications` and reopening it. If administrator access is required, use the Terminal installer above instead.
+
 ### Permissions
 
 | Permission | Purpose |
@@ -49,7 +54,7 @@ Click the ellipsis in your menu bar to open BarNest. Click an app to reveal its 
 | Menu Bar Access | Changes the visibility of selected apps through the Control Center preferences. |
 | Accessibility (optional) | Opens the revealed app's menu bar menu directly. |
 
-BarNest runs locally. App selections and preferences stay on your Mac. A small recovery file records the switches BarNest changes so they can be restored.
+App selections and preferences stay on your Mac. A small recovery file records the switches BarNest changes so they can be restored. BarNest connects to GitHub to check for and download updates.
 
 ### Compatibility
 
@@ -70,7 +75,7 @@ cd BarNest
 open build/BarNest.app
 ```
 
-Run the visibility and recovery tests:
+Run the visibility, recovery, and update tests:
 
 ```sh
 ./test.sh
